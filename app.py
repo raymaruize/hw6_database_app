@@ -5,6 +5,23 @@ Display all courses from the database
 
 import sqlite3
 
+def find_course_by_id_or_code(cur, identifier):
+    """
+    Find one course using either:
+    - database row id (e.g., 1, 2, 3...)
+    - course code (e.g., 45807, 15113)
+    """
+    # Try matching by row ID first
+    cur.execute("SELECT * FROM courses WHERE id = ?", (identifier,))
+    course = cur.fetchone()
+    if course:
+        return course
+
+    # If not found, try matching by course_code
+    cur.execute("SELECT * FROM courses WHERE course_code = ?", (identifier,))
+    course = cur.fetchone()
+    return course
+
 def view_all_courses():
     """
     Retrieves and displays all courses from the database.
@@ -59,9 +76,11 @@ def search_courses_by_day():
     day_pattern = input("\nEnter day pattern to search (M W, T Th, etc.): ").strip()
     
     # Execute SELECT with WHERE clause
-    # The LIKE operator finds exact matches in the 'days' column
+    # LIKE with %...% supports partial matches:
+    # - input "M W" finds exactly M W rows
+    # - input "W" also finds M W rows
     # The ? placeholder prevents SQL injection
-    cur.execute("SELECT * FROM courses WHERE days = ?", (day_pattern,))
+    cur.execute("SELECT * FROM courses WHERE days LIKE ?", (f"%{day_pattern}%",))
     
     # fetchall() returns all matching rows
     rows = cur.fetchall()
@@ -141,9 +160,19 @@ def update_course_location():
     
     print("\n--- Update Course Location ---")
     
-    # Ask user for the course ID and new location
-    course_id = input("Enter course ID to update: ").strip()
+    # Ask user for row ID or course code
+    course_id = input("Enter row ID or course code to update (e.g., 5 or 45807): ").strip()
     new_location = input("Enter new location: ").strip()
+
+    # Find the course first (supports both row ID and course code)
+    course = find_course_by_id_or_code(cur, course_id)
+
+    if not course:
+        print(f"\n✗ No course found with row ID or code: {course_id}\n")
+        conn.close()
+        return
+
+    actual_id = course[0]
     
     # Execute UPDATE statement
     # SET location = ? updates the location column
@@ -151,7 +180,7 @@ def update_course_location():
     # Values are provided as a tuple: (new_location, course_id)
     cur.execute(
         "UPDATE courses SET location = ? WHERE id = ?",
-        (new_location, course_id)
+        (new_location, actual_id)
     )
     
     # Commit the changes to save them to disk
@@ -159,9 +188,10 @@ def update_course_location():
     
     # Check if any rows were updated
     if cur.rowcount > 0:
-        print(f"\n✓ Course location updated successfully!\n")
+        print(f"\n✓ Course location updated successfully!")
+        print(f"  Updated: {course[2]} (code {course[1]}, row ID {actual_id})\n")
     else:
-        print(f"\n✗ No course found with ID {course_id}\n")
+        print(f"\n✗ No course found with row ID or code: {course_id}\n")
     
     conn.close()
 
@@ -177,12 +207,12 @@ def delete_course():
     
     print("\n--- Delete a Course ---")
     
-    # Ask user for the course ID to delete
-    course_id = input("Enter course ID to delete: ").strip()
+    # Ask user for row ID or course code
+    course_id = input("Enter row ID or course code to delete (e.g., 10 or 45678): ").strip()
     
     # First, show the course to confirm deletion
-    cur.execute("SELECT * FROM courses WHERE id = ?", (course_id,))
-    course = cur.fetchone()
+    # Supports both row ID and course code
+    course = find_course_by_id_or_code(cur, course_id)
     
     if course:
         # Display the course information
@@ -198,7 +228,7 @@ def delete_course():
         if confirm == "yes":
             # Execute DELETE statement
             # WHERE id = ? ensures only the specific course is deleted
-            cur.execute("DELETE FROM courses WHERE id = ?", (course_id,))
+            cur.execute("DELETE FROM courses WHERE id = ?", (course[0],))
             
             # Commit the changes to save them to disk
             conn.commit()
@@ -207,7 +237,7 @@ def delete_course():
         else:
             print(f"\n✗ Deletion cancelled.\n")
     else:
-        print(f"\n✗ No course found with ID {course_id}\n")
+        print(f"\n✗ No course found with row ID or code: {course_id}\n")
     
     conn.close()
 
