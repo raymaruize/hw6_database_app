@@ -24,7 +24,7 @@
 | `location` | TEXT | Building and room number (e.g., TEP 2112) |
 | `mini` | TEXT | Mini semester (Mini 3 or Mini 4) |
 
-**Sample Data:** 9 courses total (5 from Mini 3, 4 from Mini 4)
+**Sample Data:** 10 course rows total (5 from Mini 3, 5 from Mini 4; `15113` appears in both minis)
 
 ---
 
@@ -63,7 +63,7 @@ The CLI menu will appear with 6 options. Follow the on-screen prompts.
 
 ### **READ** — View All Courses
 - **Menu Option:** 1
-- **How it works:** Displays a formatted table of all 9 courses with ID, code, name, instructor, times, location, and mini semester
+- **How it works:** Displays a formatted table of all 10 course rows with ID, code, name, instructor, times, location, and mini semester
 - **Example output:**
   ```
   ID    Code     Course Name          Instructor          Time          Location
@@ -75,7 +75,7 @@ The CLI menu will appear with 6 options. Follow the on-screen prompts.
 - **Menu Option:** 2
 - **How it works:** Enter a day pattern (M W or T Th) to filter courses
 - **Example:** Searching for "M W" returns 5 courses that meet on Monday/Wednesday
-- **SQL Query:** `SELECT * FROM courses WHERE days = ?`
+- **SQL Query:** `SELECT * FROM courses WHERE days LIKE ?`
 
 ### **UPDATE** — Update Course Location
 - **Menu Option:** 4
